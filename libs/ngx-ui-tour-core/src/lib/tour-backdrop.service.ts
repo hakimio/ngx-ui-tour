@@ -5,14 +5,9 @@ import {ScrollingService} from './scrolling.service';
 import {TourResizeObserverService} from './tour-resize-observer.service';
 import type {IStepOption} from './tour.service';
 
+import {getBackdropRectangles} from './utils/backdrop-rectangles';
+import type {Rectangle} from './utils/backdrop-rectangles';
 import {OverflowUtils, ScrollUtils} from './utils';
-
-interface Rectangle {
-    width: number;
-    height: number;
-    top: number;
-    left: number;
-}
 
 export interface BackdropConfig {
     zIndex?: string;
@@ -90,37 +85,14 @@ export class TourBackdropService {
             elementBoundingRect = rectangle ?? this.targetHtmlElement.getBoundingClientRect(),
             scrollContainerRect = scrollContainer.getBoundingClientRect(),
             visibleSection = OverflowUtils.getVisibleSection(elementBoundingRect, scrollContainerRect),
-            scrollHeight = docEl.scrollHeight,
-            scrollWidth = docEl.scrollWidth,
             window = this.document.defaultView,
-            scrollX = window.scrollX,
-            scrollY = window.scrollY,
             offset = this.isSpotlightClosed ? 0 : this.step.backdropConfig?.offset ?? 0,
-            leftRect: Rectangle = {
-                width: visibleSection.left + scrollX - offset,
-                height: scrollHeight,
-                top: 0,
-                left: 0
-            },
-            topRect: Rectangle = {
-                width: visibleSection.width + offset * 2,
-                height: visibleSection.top + scrollY - offset,
-                top: 0,
-                left: visibleSection.left + scrollX - offset
-            },
-            bottomRect: Rectangle = {
-                width: visibleSection.width + offset * 2,
-                height: scrollHeight - (visibleSection.bottom + scrollY) - offset,
-                top: visibleSection.bottom + scrollY + offset,
-                left: visibleSection.left + scrollX - offset
-            },
-            rightRect: Rectangle = {
-                width: scrollWidth - (visibleSection.right + scrollX) - offset,
-                height: scrollHeight,
-                top: 0,
-                left: visibleSection.right + scrollX + offset
-            },
-            rectangles: Rectangle[] = [leftRect, topRect, bottomRect, rightRect];
+            rectangles: Rectangle[] = getBackdropRectangles(visibleSection, {
+                width: docEl.clientWidth,
+                height: docEl.clientHeight,
+                scrollX: window.scrollX,
+                scrollY: window.scrollY
+            }, offset);
 
         for (let i = 0; i < rectangles.length; i++) {
             const styles = this.createBackdropStyles(rectangles[i]);
